@@ -24,14 +24,14 @@
           "Incidencias: tipo, partido o campo, descripción, foto opcional y tu nombre si lo indicas. Las de lesiones solo las ve la organización (no los responsables de campo).",
           "Las incidencias de lesiones son datos de salud: solo las ve la organización y se usan únicamente para atender al jugador o jugadora.",
           "Avisos, solo si los activas: el identificador de notificaciones del móvil y tus equipos favoritos, para avisarte de sus partidos (inicio, goles y votación del MVP). Se quitan en Más → Avisos o en los ajustes del móvil.",
-          "De los jugadores solo se publican el nombre abreviado (nombre e inicial del primer apellido) y el dorsal, que facilitan los clubes, junto con los resultados, goles, tarjetas y MVP.",
+          "De los jugadores solo se publican el nombre abreviado (nombre e inicial del primer apellido), el dorsal y si es portero, que facilitan los clubes, junto con los resultados, goles, tarjetas y MVP. De la posición de las hojas de inscripción solo se guarda si es portero.",
           "Los datos de las hojas de inscripción (DNI, fecha de nacimiento, teléfonos y responsables) solo los tiene la organización: no se guardan en la app ni se publican."
         ]
       },
       {
         "title": "Menores",
         "paragraphs": [
-          "Muchos participantes son menores. No se publican fotos de los jugadores en sus fichas, solo el nombre abreviado (nombre e inicial del primer apellido) y el dorsal.",
+          "Muchos participantes son menores. No se publican fotos de los jugadores en sus fichas, solo el nombre abreviado (nombre e inicial del primer apellido), el dorsal y si es portero.",
           "La app es para mayores de 13 años: familias, jugadores, clubes y organización. No está pensada para menores de 13. Si tienes menos de 14 años, pide a tu padre, madre o tutor que suba las fotos o active los avisos por ti.",
           "Antes de subir una foto o un vídeo confirmas que tienes permiso de los padres o tutores de los menores que aparecen.",
           "Si sales tú o tu hijo/a en una foto o un vídeo y quieres que se retire, ábrelo y pulsa \"Denunciar\" → \"Salgo yo o mi hijo/a\" (deja de verse al momento y la organización lo borra), o escribe a aexbuyer2026@gmail.com."
