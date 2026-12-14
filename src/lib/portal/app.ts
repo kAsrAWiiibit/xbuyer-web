@@ -444,6 +444,7 @@ export function start(root: HTMLElement) {
       teams: (TeamSummary & { manager_name: string; verified: number; edited_after_send: boolean; sent_at: string | null })[];
     }>('portal_admin_overview', { p_tournament: cfg.torneo });
     settings = { closed: false, surnames: o.settings.surnames !== false, categories: (o.settings.categories as Category[]) ?? [], closesAt: o.settings.closesAt as string | undefined };
+    const autoPublish = o.settings.autoPublish === true;
     let filterCat = '';
     let filterStatus = '';
     const list = h('div', {});
@@ -457,6 +458,7 @@ export function start(root: HTMLElement) {
           h('div', { class: 'mti-acciones' },
             h('button', { type: 'button', class: 'mti-boton mti-boton--sec', onclick: () => guard(() => openTeam(t.id)) }, 'Ver y corregir'),
             h('button', { type: 'button', class: 'mti-boton mti-boton--sec', onclick: () => guard(() => sheetView(t.id)) }, 'Hoja del campo'),
+            t.status !== 'draft' ? h('button', { type: 'button', class: 'mti-boton mti-boton--sec', onclick: () => guard(() => publishView(t.id, t.name)) }, t.status === 'published' ? 'Volver a publicar' : 'Publicar en la app') : null,
             t.logo_status === 'pending' ? h('button', { type: 'button', class: 'mti-boton mti-boton--sec', onclick: () => guard(async () => { await api.rpc('portal_admin_set_logo_status', { p_tournament: cfg.torneo, p_team: t.id, p_status: 'approved' }); await adminView(); }) }, 'Aprobar logo') : null,
           ),
         )),
@@ -472,6 +474,7 @@ export function start(root: HTMLElement) {
 
     const closes = h('input', { type: 'datetime-local', value: settings.closesAt ? toLocalInput(settings.closesAt) : '' });
     const surn = h('input', { type: 'checkbox', checked: settings.surnames });
+    const auto = h('input', { type: 'checkbox', checked: autoPublish });
     show(
       header('Organización'),
       h('p', { class: 'mti-lead' }, `${o.teams.length} equipos · ${count('draft')} borrador · ${count('sent')} enviados · ${count('published')} publicados · ${o.managers.length} responsables`),
@@ -482,10 +485,10 @@ export function start(root: HTMLElement) {
       ),
       list,
       h('h2', {}, 'Ajustes'),
-      h('p', { class: 'mti-pista' }, 'La publicación a la app (y su interruptor de sincronización automática, desactivado) llega con la siguiente versión del portal.'),
       field('Plazo de cierre', closes),
       h('label', { class: 'mti-casilla' }, surn, ' Pedir apellidos completos (si se desactiva, solo la inicial)'),
-      h('button', { type: 'button', class: 'mti-boton', onclick: () => guard(async () => { await api.rpc('portal_admin_set_settings', { p_tournament: cfg.torneo, p_settings: { closesAt: closes.value ? new Date(closes.value).toISOString() : null, surnames: surn.checked } }); await adminView(); notify('Ajustes guardados.', 'ok'); }) }, 'Guardar ajustes'),
+      h('label', { class: 'mti-casilla' }, auto, ' Sincronización automática: cada envío de un equipo se publica solo en la app (nunca quita jugadores). Apagada por defecto.'),
+      h('button', { type: 'button', class: 'mti-boton', onclick: () => guard(async () => { await api.rpc('portal_admin_set_settings', { p_tournament: cfg.torneo, p_settings: { closesAt: closes.value ? new Date(closes.value).toISOString() : null, surnames: surn.checked, autoPublish: auto.checked } }); await adminView(); notify('Ajustes guardados.', 'ok'); }) }, 'Guardar ajustes'),
       h('h2', {}, 'Responsables'),
       ...o.managers.map((m) => h('div', { class: 'mti-tarjeta mti-tarjeta--fila' }, h('strong', {}, m.name), h('span', {}, `${m.teams} equipos${m.active ? '' : ' · desactivado'}`),
         h('button', { type: 'button', class: 'mti-boton mti-boton--sec', onclick: () => guard(async () => {
@@ -494,6 +497,43 @@ export function start(root: HTMLElement) {
           await api.rpc('portal_admin_set_manager_password', { p_tournament: cfg.torneo, p_user: m.user_id, p_password: pw });
           notify(`Contraseña nueva de ${m.name}: ${pw} (aparece solo ahora; envíasela en privado).`, 'ok');
         }) }, 'Regenerar contraseña'))),
+    );
+  }
+
+  /** Vista previa y publicación en la app: solo se ve y se publica lo público (nombre abreviado, dorsal, portero, cuerpo técnico, colores, logo) */
+  async function publishView(teamId: string, teamName: string) {
+    type Plan = {
+      team: { id: string; new: boolean; name: string; colors: { primary: string; secondary: string } };
+      players: { add: { name: string; number: number }[]; update: { name: string; number: number; before: { name: string; number: number } }[]; out: { id: string; name: string; number: number; blocked: boolean }[]; same: number };
+      staff: { name: string; role: string }[];
+      logo: { status: string; will_publish: boolean };
+    };
+    const plan = await api.rpc<Plan>('portal_admin_publish_preview', { p_tournament: cfg.torneo, p_team: teamId });
+    const candidates = plan.team.new ? await api.rpc<{ id: string; name: string; group: string }[]>('portal_admin_link_candidates', { p_tournament: cfg.torneo, p_team: teamId }) : [];
+    const link = h('select', {}, h('option', { value: '' }, 'Equipo nuevo (sin plaza todavía)'), ...candidates.map((c) => h('option', { value: c.id }, `${c.name}${c.group ? ` · ${c.group}` : ''}`)));
+    const remove = h('input', { type: 'checkbox' });
+    const line = (txt: string) => h('li', {}, txt);
+    const list = (title: string, items: string[]) => (items.length ? h('div', {}, h('h2', {}, `${title} (${items.length})`), h('ul', { class: 'mti-resumen' }, ...items.map(line))) : null);
+    show(
+      header(`Publicar: ${teamName}`, () => void guard(async () => void (await adminView()))),
+      h('p', { class: 'mti-pista' }, plan.team.new ? 'Equipo nuevo en la app. La plaza del calendario la asigna la organización.' : 'Se publica sobre un equipo que ya está en la app (no cambia su nombre ni su plaza).'),
+      plan.team.new && candidates.length
+        ? h('div', {}, field('¿Es un equipo que ya está en la app?', link), h('button', { type: 'button', class: 'mti-boton mti-boton--sec', onclick: () => guard(async () => { if (!link.value) return notify('Elige un equipo para enlazarlo.'); await api.rpc('portal_admin_link_team', { p_tournament: cfg.torneo, p_team: teamId, p_public_team: link.value }); await publishView(teamId, teamName); }) }, 'Enlazar'))
+        : null,
+      list('Entran', plan.players.add.map((p) => `${p.number ?? '–'} · ${p.name}`)),
+      list('Cambian', plan.players.update.map((p) => `${p.name}: dorsal ${p.before.number ?? '–'} → ${p.number ?? '–'}${p.before.name !== p.name ? `, antes «${p.before.name}»` : ''}`)),
+      list('Salen', plan.players.out.map((p) => `${p.number ?? '–'} · ${p.name}${p.blocked ? ' · NO sale: tiene goles, tarjetas o votos' : ''}`)),
+      h('p', {}, `${plan.players.same} jugadores sin cambios.`),
+      list('Cuerpo técnico', plan.staff.map((s) => `${ROLE_TEXT[s.role] ?? s.role}: ${s.name}`)),
+      h('p', {}, `Colores: ${plan.team.colors.primary} / ${plan.team.colors.secondary}`),
+      h('p', {}, plan.logo.will_publish ? 'Logo aprobado: se publica con el script local (copia el archivo al almacenamiento público).' : 'Logo: sin aprobar, no se publica.'),
+      plan.players.out.length ? h('label', { class: 'mti-casilla' }, remove, ' Quitar también a quienes salen (nunca a quien tenga goles, tarjetas o votos)') : null,
+      h('button', { type: 'button', class: 'mti-boton', onclick: () => guard(async () => {
+        if (!confirm('¿Publicar estos cambios en la app?')) return;
+        await api.rpc('portal_admin_publish', { p_tournament: cfg.torneo, p_team: teamId, p_remove_missing: remove.checked });
+        await adminView();
+        notify('Publicado en la app.', 'ok');
+      }) }, 'Publicar en la app'),
     );
   }
 
