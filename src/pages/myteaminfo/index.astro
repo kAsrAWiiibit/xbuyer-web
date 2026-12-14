@@ -10,6 +10,19 @@ import Base from '../../layouts/Base.astro';
 import { ruta } from '../../lib/ruta';
 
 const env = import.meta.env;
+
+// Defensa: la web solo admite la clave PUBLICABLE. Una clave de servicio (sb_secret_… o un JWT con role service_role) corta la build.
+const claveAnon = String(env.PUBLIC_SUPABASE_ANON_KEY ?? '');
+const rolDelJwt = (() => {
+  try {
+    return JSON.parse(Buffer.from(claveAnon.split('.')[1] ?? '', 'base64url').toString()).role as string | undefined;
+  } catch {
+    return undefined;
+  }
+})();
+if (/^sb_secret_/.test(claveAnon) || (rolDelJwt && rolDelJwt !== 'anon')) {
+  throw new Error('PUBLIC_SUPABASE_ANON_KEY no es una clave publicable (es de servicio o de otro rol): la build se detiene.');
+}
 ---
 <Base titulo="MyTeamInfo · Xbuyer Cup" descripcion="Portal privado para que los equipos den de alta su plantilla en la Xbuyer Cup." indexar={false} colorTema="#1863B8">
   <Cabecera slot="cabecera" marca={academy.nombre} capitulo="marino" otra={{ href: ruta('/cup/'), texto: 'Xbuyer Cup' }} />
