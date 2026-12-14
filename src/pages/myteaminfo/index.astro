@@ -1,0 +1,84 @@
+---
+/**
+ * MyTeamInfo: portal de equipos de la Xbuyer Cup (Madrid). Página estática: habla con Supabase desde el navegador (src/lib/portal/).
+ * Los datos personales de los equipos nunca están en este repositorio (público): solo el código. URL y clave pública (anon) de
+ * Supabase, por variables de la build (PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY); sin ellas, la página avisa de que no está configurada.
+ */
+import Cabecera from '../../components/Cabecera.astro';
+import { academy } from '../../data/contenido';
+import Base from '../../layouts/Base.astro';
+import { ruta } from '../../lib/ruta';
+
+const env = import.meta.env;
+---
+<Base titulo="MyTeamInfo · Xbuyer Cup" descripcion="Portal privado para que los equipos den de alta su plantilla en la Xbuyer Cup." indexar={false} colorTema="#1863B8">
+  <Cabecera slot="cabecera" marca={academy.nombre} capitulo="marino" otra={{ href: ruta('/cup/'), texto: 'Xbuyer Cup' }} />
+  <div
+    id="mti"
+    class="mti marco"
+    data-capitulo="blanco"
+    data-url={env.PUBLIC_SUPABASE_URL ?? ''}
+    data-key={env.PUBLIC_SUPABASE_ANON_KEY ?? ''}
+    data-domain={env.PUBLIC_PORTAL_DOMAIN ?? 'xbuyercup.test'}
+    data-torneo={env.PUBLIC_PORTAL_TOURNAMENT ?? 'xbuyer-cup-madrid-2027'}
+  >
+    <noscript><p>MyTeamInfo necesita JavaScript. Actívalo en tu navegador o escribe a la organización.</p></noscript>
+  </div>
+  <script>
+    import { start } from '../../lib/portal/app.ts';
+    const root = document.getElementById('mti');
+    if (root) start(root);
+  </script>
+</Base>
+
+<style is:global>
+  .mti { max-width: 760px; margin-inline: auto; padding-block: 32px 96px; font-size: var(--step-body); }
+  .mti h1 { font-size: var(--step-sub); text-transform: uppercase; line-height: 1; }
+  .mti h2 { font-size: var(--step-lead); margin-top: 32px; }
+  .mti-lead { font-size: var(--step-lead); line-height: 1.3; margin-block: 12px 24px; }
+  .mti-pista { font-size: var(--step-small); opacity: 0.75; }
+  .mti-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .mti-form { display: grid; gap: 16px; margin-top: 16px; }
+  .mti-campo { display: grid; gap: 6px; }
+  .mti-etiqueta { font-weight: 500; }
+  .mti input[type='text'], .mti input[type='password'], .mti input[type='tel'], .mti input[type='number'], .mti input[type='date'], .mti input[type='datetime-local'], .mti select {
+    font: inherit; padding: 12px; border: 2px solid var(--marino); border-radius: 0; background: var(--blanco); color: var(--marino); width: 100%; min-height: 48px;
+  }
+  .mti input[type='color'] { width: 96px; height: 56px; padding: 0; border: 2px solid var(--marino); background: var(--blanco); }
+  .mti input:disabled, .mti select:disabled { opacity: 0.6; }
+  .mti-boton { font: inherit; font-weight: 700; padding: 14px 24px; min-height: 48px; background: var(--azul); color: var(--blanco); border: 0; border-radius: 0; cursor: pointer; }
+  .mti-boton:disabled { opacity: 0.4; cursor: not-allowed; }
+  .mti-boton--sec { background: var(--blanco); color: var(--marino); border: 2px solid var(--marino); }
+  .mti-enlace { font: inherit; background: none; border: 0; color: var(--azul); text-decoration: underline; cursor: pointer; padding: 8px 0; min-height: 44px; }
+  .mti-acciones { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
+  .mti-tarjeta { display: grid; gap: 4px; text-align: left; width: 100%; font: inherit; color: var(--marino); background: var(--amarillo-claro); border: 0; padding: 16px; margin-top: 12px; cursor: pointer; }
+  .mti-tarjeta--fila { cursor: default; }
+  .mti-estado { font-weight: 700; font-size: var(--step-small); text-transform: uppercase; }
+  .mti-estado--sent { color: #0b6b2e; }
+  .mti-estado--published { color: var(--azul); }
+  .mti-estado--editado { color: #9a5a00; }
+  .mti-aviso { padding: 12px 16px; margin-block: 12px; background: var(--amarillo-claro); border-left: 6px solid var(--marino); }
+  .mti-aviso--error { background: #ffe1e1; border-color: #b00020; }
+  .mti-aviso--ok { background: #dff5e3; border-color: #0b6b2e; }
+  .mti-aviso--warn { background: var(--amarillo-claro); }
+  .mti-pasos { display: flex; gap: 8px; overflow-x: auto; margin-block: 24px 8px; padding-bottom: 4px; }
+  .mti-paso { font: inherit; font-size: var(--step-small); font-weight: 700; white-space: nowrap; padding: 10px 14px; border: 2px solid var(--marino); background: var(--blanco); color: var(--marino); cursor: pointer; min-height: 44px; }
+  .mti-paso--on { background: var(--marino); color: var(--blanco); }
+  .mti-jugador { border: 2px solid var(--marino); padding: 16px; margin-top: 16px; display: grid; gap: 12px; }
+  .mti-jugador__cab { display: flex; justify-content: space-between; align-items: center; }
+  .mti-rejilla { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  .mti-casilla { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; }
+  .mti-casilla input { width: 24px; height: 24px; min-height: 0; flex: none; }
+  .mti-resumen { padding-left: 20px; }
+  .mti-camiseta { margin-top: 16px; }
+  .mti-logo { display: flex; gap: 16px; align-items: center; }
+  .mti-logo img { object-fit: contain; border: 2px solid var(--marino); }
+  .mti-tabla { width: 100%; border-collapse: collapse; margin-top: 16px; }
+  .mti-tabla th, .mti-tabla td { border: 1px solid var(--marino); padding: 8px; text-align: left; font-size: var(--step-small); }
+  .mti-tabla input { width: 28px; height: 28px; min-height: 0; }
+  .mti-fila { font-size: var(--step-small); border-bottom: 1px solid var(--marino); padding-block: 6px; margin: 0; }
+  @media print {
+    .saltar, header, footer, .mti-solo-pantalla, .mti-cabecera button, .mti-aviso { display: none !important; }
+    .mti { padding: 0; max-width: none; }
+  }
+</style>

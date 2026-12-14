@@ -72,6 +72,14 @@ Web estática en **Astro** publicada en GitHub Pages: **https://xbuyerteamacadem
 `TituloChute.astro` (títulos de `/`, `/academy/`, `/cup/`; Web Animations API, solo transform, quieto con
 «Reducir movimiento» o sin JS), `Marcador.astro`, `Campo.astro`, vitrina de trofeos (CSS: flotan y giran, sin sombra), `Tunel.astro` (prototipo).
 
+## MyTeamInfo (portal de equipos, rama `madrid-portal`)
+
+`src/pages/myteaminfo/index.astro` (página y estilos) + `src/lib/portal/`: `logic.ts` (reglas puras: DNI/NIE, categoría, nombre abreviado,
+revisión antes de enviar, CSV; probadas en `logic.test.ts` con `npm test`), `api.ts` (cliente de Supabase por `fetch`, sesión en
+sessionStorage) y `app.ts` (pantallas en DOM a mano; todo texto de usuario con textContent). Datos y reglas en el servidor (funciones
+`portal_*` del proyecto de la app). Variables de la build: `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY`, `PUBLIC_PORTAL_DOMAIN`,
+`PUBLIC_PORTAL_TOURNAMENT`. `noindex`. Sin datos personales en el repositorio.
+
 ## Publicación
 
 - `npm run build` → `dist/` (dominio de `src/data/sitio.mjs`, CNAME, sitemap, robots).
@@ -84,4 +92,3 @@ Web estática en **Astro** publicada en GitHub Pages: **https://xbuyerteamacadem
   descarga en `/cup/` y `/cup/valencia/` en lugar de «En construcción».
 - **13/11/2026 — Sin precios.** `src/data/precios.ts` (`mostrarPrecios = false`) oculta el precio de los torneos 2027
   (ficha, descripción y `offers` de los datos estructurados) y de la ropa opcional (solo nombres). Build sin «€».
-

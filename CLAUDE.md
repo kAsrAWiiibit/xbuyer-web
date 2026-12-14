@@ -50,6 +50,10 @@ Dirección visual «cartel plano y ruidoso» (`.taste-skill/direction.json`, fue
   van una detrás de otra. Lighthouse no puede bajar.
 - **Sin sombreados:** ni sombras, ni copias o ecos detrás de los logos, ni fondos blancos detrás de PNG transparentes.
   Estética plana.
+- **MyTeamInfo (`/myteaminfo/`, `src/lib/portal/`):** portal de equipos de la app. Datos de menores (nombre completo, fecha de nacimiento,
+  documento) y de responsables (correo, teléfono) **solo en Supabase, nunca en este repositorio, en datos de ejemplo, capturas ni
+  logs**; los tests y el simulacro usan datos inventados. Todo texto de usuario con `textContent`, nunca `innerHTML`. No se publica
+  sin la aprobación de la política de privacidad por la organización y el OK de Adam.
 - **Cada push a `main` despliega la web oficial.** Trabaja en ramas; fusiona solo con el visto bueno. La rama
   `mejoras-noche` no se fusiona nunca.
 
