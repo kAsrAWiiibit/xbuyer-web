@@ -36,7 +36,7 @@ describe('categorías y nombres', () => {
 
 describe('revisión antes de enviar', () => {
   it('errores y avisos', () => {
-    const ok = reviewTeam({ name: 'X', category_id: 'inf', staff: [{}], players: [player(), player({ number: 2, goalkeeper: true })] }, inf, true);
+    const ok = reviewTeam({ name: 'X', category_id: 'inf', staff: [{}], gk_colors: { primary: '#00A651', secondary: '#FFFFFF' }, players: [player(), player({ number: 2, goalkeeper: true })] }, inf, true);
     assert.deepEqual(ok.errors, []);
     assert.deepEqual(ok.warnings, []);
     const bad = reviewTeam({ name: 'X', category_id: 'inf', staff: [], players: [player({ number: 1 }), player({ number: 1, birth_date: '2016-01-01', doc_type: 'dni', doc_number: '1' })] }, inf, true);
@@ -44,6 +44,13 @@ describe('revisión antes de enviar', () => {
     assert.match(bad.errors.join(' '), /documentos/);
     assert.deepEqual(bad.warnings.map((w) => w.code).sort(), ['birth_outside_category', 'no_goalkeeper', 'no_staff']);
     assert.ok(reviewTeam({ name: 'X', category_id: '', staff: [], players: [] }, undefined, true).errors.length >= 2);
+  });
+  it('con un portero marcado, la equipación del portero es obligatoria', () => {
+    const team = { name: 'X', category_id: 'inf', staff: [{}], players: [player(), player({ number: 2, goalkeeper: true })] };
+    assert.match(reviewTeam(team, inf, true).errors.join(' '), /equipación del portero/);
+    assert.match(reviewTeam({ ...team, gk_colors: { primary: 'verde', secondary: '#FFFFFF' } }, inf, true).errors.join(' '), /equipación del portero/);
+    assert.deepEqual(reviewTeam({ ...team, gk_colors: { primary: '#00A651', secondary: '#FFFFFF' } }, inf, true).errors, []);
+    assert.deepEqual(reviewTeam({ ...team, players: [player()] }, inf, true).errors, []);
   });
   it('sin apellidos (interruptor): no se exigen', () => assert.deepEqual(reviewTeam({ name: 'X', category_id: 'inf', staff: [], players: [player({ last_name: '' }), player({ number: 2, last_name: '' })] }, inf, false).errors, []));
 });

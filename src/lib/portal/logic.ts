@@ -76,7 +76,7 @@ export interface Warning {
 
 /** Resumen antes de enviar: errores que impiden enviar y avisos que no (recuentos, sin nombres) */
 export function reviewTeam(
-  team: { name: string; category_id: string; staff: unknown[]; players: PlayerDraft[] },
+  team: { name: string; category_id: string; staff: unknown[]; players: PlayerDraft[]; gk_colors?: { primary: string; secondary: string } | null },
   category: Category | undefined,
   surnames: boolean,
 ): { errors: string[]; warnings: Warning[] } {
@@ -89,6 +89,7 @@ export function reviewTeam(
   if (surnames && ps.some((p) => !p.last_name.trim())) errors.push('Todos los jugadores necesitan apellidos.');
   if (ps.some((p) => p.number == null)) errors.push('Todos los jugadores necesitan dorsal.');
   if (ps.some((p) => !p.birth_date)) errors.push('Todos los jugadores necesitan fecha de nacimiento.');
+  if (ps.some((p) => p.goalkeeper) && !(team.gk_colors && validHex(team.gk_colors.primary) && validHex(team.gk_colors.secondary))) errors.push('Elige la equipación del portero (paso Colores).');
   const dups = duplicateNumbers(ps);
   if (dups.size) errors.push(`Dorsales repetidos: ${[...dups].sort((a, b) => a - b).join(', ')}.`);
   if (ps.some((p) => !validDoc(p.doc_type, p.doc_number))) errors.push('Hay documentos con un formato no válido (DNI, NIE o pasaporte).');

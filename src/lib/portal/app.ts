@@ -48,6 +48,8 @@ interface Team {
   club: string;
   category_id: string;
   colors: { primary: string; secondary: string };
+  /** Equipación del portero (null hasta que se elige) */
+  gk_colors: { primary: string; secondary: string } | null;
   staff: StaffMember[];
   logo_path: string | null;
   logo_status: 'none' | 'pending' | 'approved';
@@ -228,6 +230,7 @@ export function start(root: HTMLElement) {
   /** El servidor devuelve null en lo vacío; el formulario trabaja con textos */
   const normalize = (t: Team): Team => ({
     ...t,
+    gk_colors: t.gk_colors ?? null,
     staff: t.staff ?? [],
     players: (t.players ?? []).map((p) => ({ ...p, last_name: p.last_name ?? '', birth_date: p.birth_date ?? '', doc_number: p.doc_number ?? '' })),
   });
@@ -251,6 +254,7 @@ export function start(root: HTMLElement) {
       club: draft.club,
       category_id: draft.category_id,
       colors: draft.colors,
+      gk_colors: draft.gk_colors,
       staff: draft.staff.filter((s) => s.name.trim()),
       players: draft.players.map((p) => ({ ...(p.id ? { id: p.id } : {}), first_name: p.first_name, last_name: p.last_name, number: p.number, goalkeeper: p.goalkeeper, birth_date: p.birth_date || null, doc_type: p.doc_type, doc_number: p.doc_type === 'none' ? null : p.doc_number })),
     });
@@ -318,15 +322,25 @@ export function start(root: HTMLElement) {
     }
 
     function stepColors(): Node[] {
-      const shirt = h('div', { class: 'mti-camiseta' });
-      const paint = () => shirt.replaceChildren(shirtSvg(draft.colors.primary, draft.colors.secondary));
-      const pick = (label: string, key: 'primary' | 'secondary') => {
-        const i = h('input', { type: 'color', value: draft.colors[key] });
-        i.addEventListener('input', () => { draft.colors[key] = i.value; paint(); });
-        return field(label, lock(i));
+      const pickers = (key: 'colors' | 'gk_colors', defaults: { primary: string; secondary: string }, title: string, hint?: string): Node[] => {
+        const shirt = h('div', { class: 'mti-camiseta' });
+        const cur = () => draft[key] ?? defaults;
+        const paint = () => shirt.replaceChildren(shirtSvg(cur().primary, cur().secondary));
+        const pick = (label: string, k: 'primary' | 'secondary') => {
+          const i = h('input', { type: 'color', value: cur()[k] });
+          i.addEventListener('input', () => { draft[key] = { ...cur(), [k]: i.value }; paint(); });
+          return field(label, lock(i));
+        };
+        paint();
+        return [h('h2', {}, title), hint ? h('p', { class: 'mti-pista' }, hint) : null, pick('Color principal', 'primary'), pick('Color secundario', 'secondary'), shirt].filter((n): n is Node => n !== null);
       };
-      paint();
-      return [h('h2', {}, 'Colores de la equipación'), pick('Color principal', 'primary'), pick('Color secundario', 'secondary'), shirt];
+      const keepers = draft.players.some((p) => p.goalkeeper);
+      // La equipación del portero parte de un color distinto al del equipo; si hay portero marcado, queda elegida (obligatoria)
+      if (keepers && !draft.gk_colors && !readOnly) draft.gk_colors = { primary: '#FFEB3B', secondary: '#212121' };
+      return [
+        ...pickers('colors', draft.colors, 'Colores de la equipación'),
+        ...pickers('gk_colors', { primary: '#FFEB3B', secondary: '#212121' }, 'Equipación del portero', keepers ? 'Obligatoria: has marcado algún portero. Se verá con una camiseta de estos colores y la etiqueta «POR».' : 'Se pide si marcas algún portero (paso Jugadores). Se verá con una camiseta de estos colores y la etiqueta «POR».'),
+      ];
     }
 
     function stepPlayers(): Node[] {
@@ -408,7 +422,7 @@ export function start(root: HTMLElement) {
     }
 
     function stepSend(): Node[] {
-      const review = reviewTeam({ name: draft.name, category_id: draft.category_id, staff: draft.staff.filter((s) => s.name.trim()), players: draft.players }, categoryOf(draft.category_id), settings.surnames);
+      const review = reviewTeam({ name: draft.name, category_id: draft.category_id, staff: draft.staff.filter((s) => s.name.trim()), players: draft.players, gk_colors: draft.gk_colors }, categoryOf(draft.category_id), settings.surnames);
       const check = h('input', { type: 'checkbox' });
       const send = h('button', { type: 'button', class: 'mti-boton', disabled: true, onclick: () => guard(async () => {
         await save();
@@ -503,7 +517,7 @@ export function start(root: HTMLElement) {
   /** Vista previa y publicación en la app: solo se ve y se publica lo público (nombre abreviado, dorsal, portero, cuerpo técnico, colores, logo) */
   async function publishView(teamId: string, teamName: string) {
     type Plan = {
-      team: { id: string; new: boolean; name: string; colors: { primary: string; secondary: string } };
+      team: { id: string; new: boolean; name: string; colors: { primary: string; secondary: string }; gk_colors?: { primary: string; secondary: string } | null };
       players: { add: { name: string; number: number }[]; update: { name: string; number: number; before: { name: string; number: number } }[]; out: { id: string; name: string; number: number; blocked: boolean }[]; same: number };
       staff: { name: string; role: string }[];
       logo: { status: string; will_publish: boolean };
@@ -526,6 +540,7 @@ export function start(root: HTMLElement) {
       h('p', {}, `${plan.players.same} jugadores sin cambios.`),
       list('Cuerpo técnico', plan.staff.map((s) => `${ROLE_TEXT[s.role] ?? s.role}: ${s.name}`)),
       h('p', {}, `Colores: ${plan.team.colors.primary} / ${plan.team.colors.secondary}`),
+      h('p', {}, plan.team.gk_colors ? `Portero: ${plan.team.gk_colors.primary} / ${plan.team.gk_colors.secondary}` : 'Portero: sin equipación (en la app, camiseta neutra con «POR»).'),
       h('p', {}, plan.logo.will_publish ? 'Logo aprobado: se publica con el script local (copia el archivo al almacenamiento público).' : 'Logo: sin aprobar, no se publica.'),
       plan.players.out.length ? h('label', { class: 'mti-casilla' }, remove, ' Quitar también a quienes salen (nunca a quien tenga goles, tarjetas o votos)') : null,
       h('button', { type: 'button', class: 'mti-boton', onclick: () => guard(async () => {
