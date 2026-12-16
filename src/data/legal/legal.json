@@ -23,9 +23,10 @@
           "Fotos y vídeos de los partidos que suben las familias. La organización revisa cada foto y vídeo antes de publicarlo.",
           "Incidencias: tipo, partido o campo, descripción, foto opcional y tu nombre si lo indicas. Las de lesiones solo las ve la organización (no los responsables de campo).",
           "Las incidencias de lesiones son datos de salud: solo las ve la organización y se usan únicamente para atender al jugador o jugadora.",
-          "Avisos, solo si los activas: el identificador de notificaciones del móvil y tus equipos favoritos, para avisarte de sus partidos (inicio, goles y votación del MVP). Se quitan en Más → Avisos o en los ajustes del móvil.",
+          "Avisos, solo si los activas: el identificador de notificaciones del móvil y tus equipos favoritos, para avisarte de sus partidos (inicio, goles con el marcador, el minuto y el nombre abreviado de quien marca, tarjetas rojas, descanso, final, penaltis y, si está activa, la votación del MVP). Se quitan en Más → Avisos o en los ajustes del móvil.",
           "De los jugadores solo se publican el nombre abreviado (nombre e inicial del primer apellido), el dorsal y si es portero, que facilitan los clubes, junto con los resultados, goles, tarjetas y MVP. De la posición de las hojas de inscripción solo se guarda si es portero.",
-          "Los datos de las hojas de inscripción (DNI, fecha de nacimiento, teléfonos y responsables) solo los tiene la organización: no se guardan en la app ni se publican."
+          "Los clubes dan de alta a sus equipos en una página de la web de la Xbuyer Team Academy con un usuario que les damos nosotros. Allí facilitan, además del nombre abreviado, dorsal y si es portero (que se publican), el nombre y los apellidos, la fecha de nacimiento y el documento de identidad de cada jugador, el nombre completo y la función del cuerpo técnico, y el nombre, correo y teléfono del responsable. Estos datos son privados: solo los ven el club que los facilita y la organización, que los usa para verificar a los jugadores y su categoría; no se publican, no se guardan en la app y se borran el 3 de febrero de 2027. Cada consulta de la organización queda registrada. El club garantiza que cuenta con el consentimiento de las familias. Del cuerpo técnico solo se publica el nombre abreviado y su función, y de cada equipo, los colores de su equipación y el logo del club.",
+          "Al cerrar el acta de un partido se anota el nombre abreviado del entrenador de cada equipo que la ha revisado, si está conforme o conforme con reservas, y la hora. Solo lo ven la organización y el responsable del campo."
         ]
       },
       {
@@ -57,7 +58,8 @@
       {
         "title": "Cuánto tiempo",
         "paragraphs": [
-          "Las fotos, los vídeos, las incidencias y los móviles apuntados a los avisos se borran el domingo 7 de marzo de 2027 (90 días después del torneo). Los resultados y las clasificaciones se conservan como historial del torneo."
+          "Las fotos, los vídeos, las incidencias y los móviles apuntados a los avisos se borran el domingo 7 de marzo de 2027 (90 días después del torneo). Los resultados y las clasificaciones se conservan como historial del torneo.",
+          "Las fotos, los vídeos, las incidencias y los móviles apuntados a los avisos de la edición de Madrid se borran el 3 de abril de 2027. Sus resultados y clasificaciones se conservan como historial."
         ]
       },
       {
