@@ -612,6 +612,27 @@ export function start(root: HTMLElement) {
       requests: { id: string; name: string; email: string; club: string; status: 'pending' | 'approved' | 'rejected'; created_at: string }[];
       managers: { user_id: string; name: string; email: string; active: boolean; must_change: boolean; temp_expires_at: string | null }[];
     }>('portal_admin_requests', { p_tournament: cfg.torneo });
+    // Equipos ya creados (p. ej. importados de archivos): los sin responsable se pueden asignar a una cuenta
+    const ov = await api.rpc<{ teams: { id: string; name: string; category_id: string; manager_id: string | null; players: number }[] }>('portal_admin_overview', { p_tournament: cfg.torneo });
+    const free = ov.teams.filter((x) => !x.manager_id);
+    const assignBox = (m: { user_id: string; name: string }) => {
+      const mine = ov.teams.filter((x) => x.manager_id === m.user_id);
+      const pick = h('select', {}, h('option', { value: '' }, free.length ? 'Elige un equipo…' : 'No quedan equipos sin responsable'), ...free.map((x) => h('option', { value: x.id }, `${x.name} · ${x.category_id} · ${x.players} jugadores`)));
+      return h('div', {},
+        h('span', { class: 'mti-pista' }, mine.length ? `Equipos: ${mine.map((x) => `${x.name} (${x.players})`).join(', ')}` : 'Sin equipos asignados'),
+        h('div', { class: 'mti-acciones' }, pick,
+          h('button', { type: 'button', class: 'mti-boton mti-boton--sec', onclick: () => guard(async () => {
+            if (!pick.value) return notify('Elige un equipo para asignarlo.');
+            await api.rpc('portal_admin_assign_team', { p_tournament: cfg.torneo, p_team: pick.value, p_user: m.user_id });
+            await requestsView();
+            notify('Equipo asignado.', 'ok');
+          }) }, 'Asignar equipo'),
+          ...mine.map((x) => h('button', { type: 'button', class: 'mti-boton mti-boton--sec', onclick: () => guard(async () => {
+            if (!confirm(`¿Quitar «${x.name}» a ${m.name}? El equipo y su plantilla se quedan sin responsable.`)) return;
+            await api.rpc('portal_admin_assign_team', { p_tournament: cfg.torneo, p_team: x.id, p_user: null });
+            await requestsView();
+          }) }, `Quitar ${x.name}`))));
+    };
     const url = `${location.origin}${location.pathname}`;
     const STATE: Record<string, string> = { pending: 'Pendiente', approved: 'Aprobada', rejected: 'Rechazada' };
     const code = h('input', { type: 'text', autocomplete: 'off', maxlength: 40, placeholder: r.open ? 'Escribe uno nuevo para cambiarlo' : 'Escribe el código para abrir las solicitudes' });
@@ -651,6 +672,7 @@ export function start(root: HTMLElement) {
       ...r.managers.map((m) => h('div', { class: 'mti-tarjeta mti-tarjeta--fila' },
         h('strong', {}, m.name),
         h('span', {}, `${m.email}${m.active ? '' : ' · desactivada'}`),
+        assignBox(m),
         h('span', { class: 'mti-pista' }, m.must_change ? `Aún no ha elegido su contraseña${m.temp_expires_at ? ` · la temporal caduca el ${dateText(m.temp_expires_at)}` : ''}` : 'Ya eligió su contraseña'),
         h('button', { type: 'button', class: 'mti-boton mti-boton--sec', onclick: () => guard(async () => {
           if (!confirm(`¿Restablecer la contraseña de ${m.name}? La actual deja de valer, se cierra su sesión y recibirá otra temporal.`)) return;

@@ -69,7 +69,7 @@ describe('acceso por correo', () => {
   it('el correo lleva enlace, usuario, contraseña temporal e instrucciones', () => {
     const m = accessMail(input);
     assert.equal(m.to, 'marta@club.test');
-    for (const t of ['https://web.test/myteaminfo/', 'Usuario: marta@club.test', 'Contraseña temporal: abcd-efgh-jkmn-pqrs', 'contraseña nueva', 'caduca el']) assert.ok(m.body.includes(t), t);
+    for (const t of ['https://web.test/myteaminfo/', 'Usuario: marta@club.test', 'Contraseña temporal: abcd-efgh-jkmn-pqrs', 'contraseña nueva', 'caduca el', 'Tu plantilla ya está cargada']) assert.ok(m.body.includes(t), t);
   });
   it('el enlace mailto codifica asunto y texto', () => {
     const link = mailtoLink(accessMail(input));
