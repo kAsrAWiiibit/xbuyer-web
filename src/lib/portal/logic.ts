@@ -149,7 +149,8 @@ export function accessMail({ name, email, password, url, expiresAt }: AccessMail
   const body = [
     `Hola, ${name}:`,
     '',
-    'La organización de la Xbuyer Cup Madrid ha aprobado tu solicitud. Ya puedes dar de alta tu equipo en MyTeamInfo.',
+    'La organización de la Xbuyer Cup Madrid ha aprobado tu solicitud. Ya puedes entrar en MyTeamInfo.',
+    'Tu plantilla ya está cargada: entra para revisarla, marcar porteros, poner colores, logo y cuerpo técnico. Si aún no ves tu equipo, puedes darlo de alta tú.',
     '',
     `Enlace: ${url}`,
     `Usuario: ${email}`,
