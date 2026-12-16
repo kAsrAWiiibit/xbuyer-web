@@ -3,7 +3,7 @@
  * Responsable: sus equipos (formulario guiado con borrador). Organización: lista por estado, ficha, hoja de verificación, ajustes.
  */
 import { createApi, PortalError, type Api, type Config } from './api.ts';
-import { birthOutsideCategory, csvLine, duplicateNumbers, reviewTeam, shortName, validDoc, validHex, type Category, type DocType, type PlayerDraft } from './logic.ts';
+import { accessMail, birthOutsideCategory, csvLine, duplicateNumbers, mailtoLink, passwordIssue, reviewTeam, shortName, validDoc, validEmail, validHex, type Category, type DocType, type PlayerDraft } from './logic.ts';
 
 type Child = Node | string | null | false | undefined;
 type Attrs = Record<string, string | number | boolean | ((e: Event) => void) | undefined>;
@@ -138,11 +138,106 @@ export function start(root: HTMLElement) {
         btn,
       ),
       h('p', { class: 'mti-pista' }, '¿Has perdido la contraseña? Escribe a la organización y te enviaremos otra. Los datos que facilites son privados: solo los ven tu equipo y la organización.'),
+      h('h2', {}, '¿Aún no tienes acceso?'),
+      h('p', {}, 'Solicítalo con el código que te ha dado la organización. Te enviaremos tu acceso por correo.'),
+      h('button', { type: 'button', class: 'mti-boton mti-boton--sec', onclick: () => requestView() }, 'Solicitar acceso'),
+    );
+  }
+
+  /* ───────── Solicitud de acceso (pública) ───────── */
+  function requestView(error?: string, previous?: { email: string; name: string; club: string }) {
+    const email = h('input', { type: 'text', inputmode: 'email', autocomplete: 'email', autocapitalize: 'none', maxlength: 120, required: true });
+    const name = text(previous?.name ?? '', () => undefined, { maxlength: 80, autocomplete: 'name', required: true });
+    const club = text(previous?.club ?? '', () => undefined, { maxlength: 80, required: true });
+    const code = h('input', { type: 'text', autocomplete: 'off', autocapitalize: 'characters', maxlength: 40, required: true });
+    email.value = previous?.email ?? '';
+    const btn = h('button', { type: 'submit', class: 'mti-boton' }, 'Enviar solicitud');
+    show(
+      h('div', { class: 'mti-cabecera' }, h('button', { type: 'button', class: 'mti-enlace', onclick: () => loginView() }, '← Volver'), h('h1', {}, 'Solicitar acceso')),
+      h('p', { class: 'mti-lead' }, 'Rellena tus datos y el código del torneo que te ha dado la organización. Recibirás tu acceso por correo.'),
+      error ? banner(error) : null,
+      h(
+        'form',
+        {
+          class: 'mti-form',
+          onsubmit: async (e: Event) => {
+            e.preventDefault();
+            const values = { email: email.value.trim(), name: name.value.trim(), club: club.value.trim() };
+            if (!validEmail(values.email)) return requestView('Escribe un correo válido (sin espacios).', values);
+            btn.disabled = true;
+            try {
+              const r = await api.rpc<{ ok: boolean; reason?: string }>('portal_request_access', { p_tournament: cfg.torneo, p_code: code.value, p_email: values.email, p_name: values.name, p_club: values.club });
+              if (r.ok) return requestDoneView();
+              return requestView(r.reason === 'closed' ? 'Las solicitudes no están abiertas ahora mismo. Escribe a la organización.' : 'El código no es correcto. Revísalo con el que te envió la organización.', values);
+            } catch (err) {
+              requestView(err instanceof Error ? err.message : String(err), values);
+            }
+          },
+        },
+        field('Correo electrónico', email, 'Será tu usuario y donde recibirás el acceso.'),
+        field('Tu nombre', name),
+        field('Club', club),
+        field('Código del torneo', code),
+        btn,
+      ),
+      h('p', { class: 'mti-pista' }, 'Solo guardamos estos datos para darte el acceso. No se publican.'),
+    );
+  }
+
+  function requestDoneView() {
+    show(
+      h('h1', {}, 'Solicitud recibida'),
+      h('p', { class: 'mti-aviso mti-aviso--ok', role: 'status' }, 'Solicitud recibida; la organización te enviará tu acceso por correo.'),
+      h('button', { type: 'button', class: 'mti-boton mti-boton--sec', onclick: () => loginView() }, 'Ir a la entrada'),
+    );
+  }
+
+  /* ───────── Primer acceso: contraseña temporal por cambiar ───────── */
+  function passwordView(forced: boolean, error?: string) {
+    const a = h('input', { type: 'password', autocomplete: 'new-password', required: true, maxlength: 72 });
+    const b = h('input', { type: 'password', autocomplete: 'new-password', required: true, maxlength: 72 });
+    const btn = h('button', { type: 'submit', class: 'mti-boton' }, 'Guardar contraseña');
+    show(
+      h('h1', {}, forced ? 'Elige tu contraseña' : 'Cambiar contraseña'),
+      h('p', { class: 'mti-lead' }, forced ? 'Es tu primer acceso. Antes de seguir, elige una contraseña propia: la temporal deja de valer.' : 'Elige una contraseña nueva.'),
+      error ? banner(error) : null,
+      h(
+        'form',
+        {
+          class: 'mti-form',
+          onsubmit: async (e: Event) => {
+            e.preventDefault();
+            const issue = passwordIssue(a.value) ?? (a.value !== b.value ? 'Las dos contraseñas no coinciden.' : null);
+            if (issue) return passwordView(forced, issue);
+            btn.disabled = true;
+            try {
+              await api.rpc('portal_change_password', { p_tournament: cfg.torneo, p_password: a.value });
+              a.value = b.value = '';
+              await enter();
+              notify('Contraseña guardada.', 'ok');
+            } catch (err) {
+              passwordView(forced, err instanceof Error ? err.message : String(err));
+            }
+          },
+        },
+        field('Contraseña nueva', a, 'Mínimo 10 caracteres, con letras y números.'),
+        field('Repite la contraseña', b),
+        btn,
+      ),
+      forced ? h('button', { type: 'button', class: 'mti-enlace', onclick: async () => { await api.signOut(); loginView(); } }, 'Salir') : null,
     );
   }
 
   async function enter() {
     role = null;
+    const status = await api.rpc<{ manager: boolean; must_change: boolean; expired: boolean }>('portal_account_status', { p_tournament: cfg.torneo });
+    if (status.must_change) {
+      if (status.expired) {
+        await api.signOut();
+        throw new PortalError('Tu contraseña temporal ha caducado. Pide otra a la organización.');
+      }
+      return passwordView(true);
+    }
     try {
       const s = await api.rpc<{ manager: typeof me; settings: Settings; teams: TeamSummary[] }>('portal_my_state', { p_tournament: cfg.torneo });
       role = 'manager';
@@ -169,6 +264,7 @@ export function start(root: HTMLElement) {
       { class: 'mti-cabecera' },
       back ? h('button', { type: 'button', class: 'mti-enlace', onclick: back }, '← Volver') : null,
       h('h1', {}, title),
+      role === 'manager' ? h('button', { type: 'button', class: 'mti-enlace', onclick: () => passwordView(false) }, 'Cambiar contraseña') : null,
       h('button', { type: 'button', class: 'mti-enlace', onclick: async () => { await api.signOut(); loginView(); } }, 'Salir'),
     );
 
@@ -503,14 +599,70 @@ export function start(root: HTMLElement) {
       h('label', { class: 'mti-casilla' }, surn, ' Pedir apellidos completos (si se desactiva, solo la inicial)'),
       h('label', { class: 'mti-casilla' }, auto, ' Sincronización automática: cada envío de un equipo se publica solo en la app (nunca quita jugadores). Apagada por defecto.'),
       h('button', { type: 'button', class: 'mti-boton', onclick: () => guard(async () => { await api.rpc('portal_admin_set_settings', { p_tournament: cfg.torneo, p_settings: { closesAt: closes.value ? new Date(closes.value).toISOString() : null, surnames: surn.checked, autoPublish: auto.checked } }); await adminView(); notify('Ajustes guardados.', 'ok'); }) }, 'Guardar ajustes'),
-      h('h2', {}, 'Responsables'),
-      ...o.managers.map((m) => h('div', { class: 'mti-tarjeta mti-tarjeta--fila' }, h('strong', {}, m.name), h('span', {}, `${m.teams} equipos${m.active ? '' : ' · desactivado'}`),
+      h('h2', {}, 'Solicitudes y cuentas'),
+      h('p', { class: 'mti-pista' }, `${o.managers.length} responsables con cuenta.`),
+      h('button', { type: 'button', class: 'mti-boton mti-boton--sec', onclick: () => guard(() => requestsView()) }, 'Solicitudes y cuentas'),
+    );
+  }
+
+  /** Solicitudes de acceso y cuentas de responsables. La contraseña temporal solo se ve en el momento de aprobar o restablecer (no se guarda en claro) */
+  async function requestsView(card?: { name: string; email: string; temp_password: string; expires_at: string }) {
+    const r = await api.rpc<{
+      open: boolean;
+      requests: { id: string; name: string; email: string; club: string; status: 'pending' | 'approved' | 'rejected'; created_at: string }[];
+      managers: { user_id: string; name: string; email: string; active: boolean; must_change: boolean; temp_expires_at: string | null }[];
+    }>('portal_admin_requests', { p_tournament: cfg.torneo });
+    const url = `${location.origin}${location.pathname}`;
+    const STATE: Record<string, string> = { pending: 'Pendiente', approved: 'Aprobada', rejected: 'Rechazada' };
+    const code = h('input', { type: 'text', autocomplete: 'off', maxlength: 40, placeholder: r.open ? 'Escribe uno nuevo para cambiarlo' : 'Escribe el código para abrir las solicitudes' });
+    const accessCard = (c: NonNullable<typeof card>) => {
+      const link = mailtoLink(accessMail({ name: c.name, email: c.email, password: c.temp_password, url, expiresAt: c.expires_at }));
+      return h('div', { class: 'mti-aviso mti-aviso--ok', role: 'status' },
+        h('strong', {}, `Cuenta de ${c.name}`),
+        h('p', {}, `Usuario: ${c.email}`),
+        h('p', {}, 'Contraseña temporal:'),
+        h('p', { class: 'mti-clave' }, c.temp_password),
+        h('p', { class: 'mti-pista' }, 'Aparece solo ahora: no se guarda. Si la pierdes, restablece la contraseña. Caduca a los 7 días y solo sirve para elegir la propia.'),
+        link ? h('div', { class: 'mti-acciones' }, h('a', { class: 'mti-boton', href: link }, 'Enviar acceso')) : h('p', {}, 'El correo no es válido para enviarlo desde aquí.'));
+    };
+    const pending = r.requests.filter((q) => q.status === 'pending').length;
+    show(
+      header('Solicitudes y cuentas', () => void guard(async () => void (await adminView()))),
+      card ? accessCard(card) : null,
+      h('h2', {}, `Solicitudes${pending ? ` (${pending} pendientes)` : ''}`),
+      r.requests.length === 0 ? h('p', {}, 'Todavía no hay solicitudes.') : null,
+      ...r.requests.map((q) => h('div', { class: 'mti-tarjeta mti-tarjeta--fila' },
+        h('strong', {}, `${q.name} · ${q.club}`),
+        h('span', {}, `${q.email} · ${dateText(q.created_at)}`),
+        h('span', { class: `mti-estado mti-estado--${q.status === 'approved' ? 'sent' : q.status}` }, STATE[q.status]),
+        q.status === 'pending' ? h('div', { class: 'mti-acciones' },
+          h('button', { type: 'button', class: 'mti-boton', onclick: () => guard(async () => {
+            if (!confirm(`¿Aprobar a ${q.name} (${q.email})? Se crea su cuenta con una contraseña temporal.`)) return;
+            const c = await api.rpc<{ name: string; email: string; temp_password: string; expires_at: string }>('portal_admin_approve_request', { p_tournament: cfg.torneo, p_request: q.id });
+            await requestsView(c);
+          }) }, 'Aprobar'),
+          h('button', { type: 'button', class: 'mti-boton mti-boton--sec', onclick: () => guard(async () => {
+            if (!confirm(`¿Rechazar la solicitud de ${q.name}? No se crea ninguna cuenta.`)) return;
+            await api.rpc('portal_admin_reject_request', { p_tournament: cfg.torneo, p_request: q.id });
+            await requestsView();
+          }) }, 'Rechazar')) : null)),
+      h('h2', {}, 'Cuentas de responsables'),
+      r.managers.length === 0 ? h('p', {}, 'Todavía no hay cuentas.') : null,
+      ...r.managers.map((m) => h('div', { class: 'mti-tarjeta mti-tarjeta--fila' },
+        h('strong', {}, m.name),
+        h('span', {}, `${m.email}${m.active ? '' : ' · desactivada'}`),
+        h('span', { class: 'mti-pista' }, m.must_change ? `Aún no ha elegido su contraseña${m.temp_expires_at ? ` · la temporal caduca el ${dateText(m.temp_expires_at)}` : ''}` : 'Ya eligió su contraseña'),
         h('button', { type: 'button', class: 'mti-boton mti-boton--sec', onclick: () => guard(async () => {
-          if (!confirm(`¿Generar una contraseña nueva para ${m.name}? La actual deja de valer y se cierra su sesión.`)) return;
-          const pw = randomPassword();
-          await api.rpc('portal_admin_set_manager_password', { p_tournament: cfg.torneo, p_user: m.user_id, p_password: pw });
-          notify(`Contraseña nueva de ${m.name}: ${pw} (aparece solo ahora; envíasela en privado).`, 'ok');
-        }) }, 'Regenerar contraseña'))),
+          if (!confirm(`¿Restablecer la contraseña de ${m.name}? La actual deja de valer, se cierra su sesión y recibirá otra temporal.`)) return;
+          const c = await api.rpc<{ name: string; email: string; temp_password: string; expires_at: string }>('portal_admin_reset_password', { p_tournament: cfg.torneo, p_user: m.user_id });
+          await requestsView(c);
+        }) }, 'Restablecer contraseña'))),
+      h('h2', {}, 'Código del torneo'),
+      h('p', { class: 'mti-pista' }, r.open ? 'Las solicitudes están abiertas. El código no se puede volver a leer: si lo olvidas, pon uno nuevo.' : 'Las solicitudes están cerradas hasta que pongas un código.'),
+      field('Código', code, 'Entre 6 y 40 caracteres; no distingue mayúsculas ni espacios. Compártelo solo con los clubes (nunca en un grupo abierto).'),
+      h('div', { class: 'mti-acciones' },
+        h('button', { type: 'button', class: 'mti-boton', onclick: () => guard(async () => { await api.rpc('portal_admin_set_access_code', { p_tournament: cfg.torneo, p_code: code.value }); await requestsView(); notify('Código guardado.', 'ok'); }) }, 'Guardar código'),
+        r.open ? h('button', { type: 'button', class: 'mti-boton mti-boton--sec', onclick: () => guard(async () => { if (!confirm('¿Cerrar las solicitudes de acceso?')) return; await api.rpc('portal_admin_set_access_code', { p_tournament: cfg.torneo, p_code: '' }); await requestsView(); }) }, 'Cerrar solicitudes') : null),
     );
   }
 
@@ -591,16 +743,11 @@ export function start(root: HTMLElement) {
 
   // Arranque: con sesión guardada entra directamente
   if (api.signedIn) void enter().catch((e) => loginView(e instanceof Error ? e.message : undefined));
+  else if (location.hash === '#solicitar') requestView();
   else loginView();
 }
 
 /* ───────── Utilidades de pantalla ───────── */
-function randomPassword(length = 14): string {
-  const alphabet = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  const bytes = crypto.getRandomValues(new Uint8Array(length));
-  return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
-}
-
 const toLocalInput = (iso: string) => {
   const d = new Date(iso);
   const p = (n: number) => String(n).padStart(2, '0');

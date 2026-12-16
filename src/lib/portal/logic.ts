@@ -124,3 +124,50 @@ export function csvLine(cells: (string | number | boolean | null | undefined)[])
     })
     .join(',');
 }
+
+/** Correo válido para un enlace mailto: (mismo patrón que el servidor: sin `?`, `&`, comas ni espacios) */
+export const validEmail = (v: string): boolean => /^[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(v) && v.length <= 120;
+
+/** Mismas reglas que `portal_change_password`: 10-72 caracteres, con letras y números. Devuelve el problema o null */
+export function passwordIssue(pw: string): string | null {
+  if (pw.length < 10 || pw.length > 72) return 'La contraseña necesita entre 10 y 72 caracteres.';
+  if (!/[A-Za-z]/.test(pw) || !/[0-9]/.test(pw)) return 'La contraseña necesita letras y números.';
+  return null;
+}
+
+export interface AccessMailInput {
+  name: string;
+  email: string;
+  password: string;
+  url: string;
+  expiresAt: string;
+}
+
+/** Correo de acceso (la organización lo envía desde su programa de correo: mailto:, sin SMTP). Misma plantilla que docs/madrid/texto-equipos.md */
+export function accessMail({ name, email, password, url, expiresAt }: AccessMailInput): { to: string; subject: string; body: string } {
+  const date = new Date(expiresAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+  const body = [
+    `Hola, ${name}:`,
+    '',
+    'La organización de la Xbuyer Cup Madrid ha aprobado tu solicitud. Ya puedes dar de alta tu equipo en MyTeamInfo.',
+    '',
+    `Enlace: ${url}`,
+    `Usuario: ${email}`,
+    `Contraseña temporal: ${password}`,
+    '',
+    `La primera vez que entres, el portal te pedirá elegir una contraseña nueva (mínimo 10 caracteres, con letras y números). La temporal solo sirve para eso y caduca el ${date}.`,
+    'Con tu cuenta puedes dar de alta uno o varios equipos. Los datos de los jugadores son privados: solo los vemos tu equipo y la organización, y solo debes facilitarlos si tu club cuenta con el consentimiento de las familias.',
+    '',
+    'Si no has pedido este acceso, ignora este correo.',
+    '',
+    'Un saludo,',
+    'Organización de la Xbuyer Cup',
+  ].join('\n');
+  return { to: email, subject: 'Tu acceso a MyTeamInfo · Xbuyer Cup Madrid', body };
+}
+
+/** Enlace mailto: con destinatario, asunto y texto ya escritos. Devuelve null si el correo no es seguro para un enlace */
+export function mailtoLink(mail: { to: string; subject: string; body: string }): string | null {
+  if (!validEmail(mail.to)) return null;
+  return `mailto:${mail.to}?subject=${encodeURIComponent(mail.subject)}&body=${encodeURIComponent(mail.body)}`;
+}

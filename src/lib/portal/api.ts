@@ -78,7 +78,7 @@ export function createApi(cfg: Config) {
       return !!session;
     },
     async signIn(user: string, password: string) {
-      const email = user.includes('@') ? user.trim() : `${user.trim().toLowerCase()}@${cfg.domain}`;
+      const email = user.includes('@') ? user.trim().toLowerCase() : `${user.trim().toLowerCase()}@${cfg.domain}`;
       const res = await raw('/auth/v1/token?grant_type=password', {
         method: 'POST',
         auth: false,

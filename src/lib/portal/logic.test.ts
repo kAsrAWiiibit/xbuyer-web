@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { birthOutsideCategory, csvLine, duplicateNumbers, friendly, reviewTeam, shortName, validDoc, validHex, type Category, type PlayerDraft } from './logic.ts';
+import { accessMail, birthOutsideCategory, csvLine, mailtoLink, passwordIssue, validEmail, duplicateNumbers, friendly, reviewTeam, shortName, validDoc, validHex, type Category, type PlayerDraft } from './logic.ts';
 
 const inf: Category = { id: 'inf', name: 'Infantil', birthYears: [2012, 2013], min: 2, max: 4 };
 const player = (o: Partial<PlayerDraft> = {}): PlayerDraft => ({ first_name: 'Ana', last_name: 'Gómez', number: 1, goalkeeper: false, birth_date: '2012-05-01', doc_type: 'none', doc_number: '', ...o });
@@ -61,5 +61,32 @@ describe('varios', () => {
     assert.match(friendly('VERSION: x'), /Recarga/);
     assert.match(friendly('Invalid login credentials'), /incorrectos/);
     assert.equal(csvLine(['a"b', '=1+1', null, 3]), '"a""b","\'=1+1","","3"');
+  });
+});
+
+describe('acceso por correo', () => {
+  const input = { name: 'Marta Ficticia', email: 'marta@club.test', password: 'abcd-efgh-jkmn-pqrs', url: 'https://web.test/myteaminfo/', expiresAt: '2027-01-02T10:00:00Z' };
+  it('el correo lleva enlace, usuario, contraseña temporal e instrucciones', () => {
+    const m = accessMail(input);
+    assert.equal(m.to, 'marta@club.test');
+    for (const t of ['https://web.test/myteaminfo/', 'Usuario: marta@club.test', 'Contraseña temporal: abcd-efgh-jkmn-pqrs', 'contraseña nueva', 'caduca el']) assert.ok(m.body.includes(t), t);
+  });
+  it('el enlace mailto codifica asunto y texto', () => {
+    const link = mailtoLink(accessMail(input));
+    assert.ok(link?.startsWith('mailto:marta@club.test?subject='));
+    assert.ok(!/\s/.test(link ?? ''));
+    assert.ok(link?.includes(encodeURIComponent('abcd-efgh-jkmn-pqrs')));
+  });
+  it('un correo raro no genera enlace (nada de ?bcc= ni varios destinatarios)', () => {
+    assert.equal(mailtoLink({ to: 'a@b.test?bcc=x@y.test', subject: 's', body: 'b' }), null);
+    assert.equal(mailtoLink({ to: 'a@b.test,c@d.test', subject: 's', body: 'b' }), null);
+    assert.ok(!validEmail('sin-arroba'));
+    assert.ok(validEmail("o'brien+x@club.es"));
+  });
+  it('la contraseña nueva pide 10 caracteres con letras y números', () => {
+    assert.ok(passwordIssue('corta1'));
+    assert.ok(passwordIssue('solo-letras-largas'));
+    assert.ok(passwordIssue('1234567890123'));
+    assert.equal(passwordIssue('Nueva-clave-2027'), null);
   });
 });
