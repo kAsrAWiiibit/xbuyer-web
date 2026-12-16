@@ -1,6 +1,18 @@
 # BACKLOG
 
-> **RESUME HERE** (27 de noviembre de 2026, tarde): la sede de Valencia es **«Campo de Fútbol Sant Gregorio»** (no «Sant
+> **RESUME HERE** (14 de diciembre de 2026, noche): **MyTeamInfo, portal de equipos de Madrid, en la rama `madrid-portal` (sin
+> fusionar ni publicar).** Página `/myteaminfo/` (`src/pages/myteaminfo/index.astro`, `src/lib/portal/`): acceso por responsable,
+> equipos con formulario guiado y borrador (datos del equipo, logo, colores, jugadores con fecha de nacimiento y documento,
+> cuerpo técnico, resumen y envío con confirmación del consentimiento), y panel de la organización (lista, ver y corregir, hoja
+> del campo con «Verificado», aprobar logos, ajustes, registro de accesos, exportación CSV). Habla con el Supabase de la app (los
+> datos están en el esquema privado `portal` del proyecto de la app, ver su `BACKLOG.md`); la web no guarda nada. **Solo código en
+> este repositorio (público): ningún dato ni contraseña.** URL y clave pública de Supabase por `PUBLIC_SUPABASE_URL` y
+> `PUBLIC_SUPABASE_ANON_KEY` en la build (GitHub → Variables); sin ellas la página dice «no configurado». `npm test` prueba la lógica
+> (`src/lib/portal/logic.test.ts`); el simulacro completo con equipos ficticios está en el proyecto de la app
+> (`node scripts/portal-simulacro.mjs`). **Publicar = push a `main`: solo con el OK de Adam**, y antes la organización tiene que aprobar la
+> política de privacidad y hay que configurar las variables de GitHub.
+>
+> Antes (27 de noviembre de 2026, tarde): la sede de Valencia es **«Campo de Fútbol Sant Gregorio»** (no «Sant
 > Gregori»; `src/data/cup-ediciones.ts`), corregida en `/cup/` y `/cup/valencia/` (también el enlace de «Cómo llegar»).
 >
 > Antes (27 de noviembre de 2026): **la app está en las dos tiendas.** `cup.app.publicada: true` con los

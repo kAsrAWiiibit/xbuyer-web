@@ -36,6 +36,11 @@ jobs:
           SIN_DOMINIO: ${{ vars.SIN_DOMINIO }}
           BASE_PATH: ${{ steps.pages.outputs.base_path }}/
           SITE_URL: ${{ steps.pages.outputs.origin }}
+          # MyTeamInfo: solo URL y clave PUBLICABLE (anon) de Supabase, como variables (no secretos). Nunca la clave de servicio
+          PUBLIC_SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL }}
+          PUBLIC_SUPABASE_ANON_KEY: ${{ vars.PUBLIC_SUPABASE_ANON_KEY }}
+          PUBLIC_PORTAL_DOMAIN: ${{ vars.PUBLIC_PORTAL_DOMAIN }}
+          PUBLIC_PORTAL_TOURNAMENT: ${{ vars.PUBLIC_PORTAL_TOURNAMENT }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

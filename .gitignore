@@ -1,4 +1,7 @@
 node_modules/
+# Variables locales (MyTeamInfo, claves públicas de Supabase): nunca al repositorio
+.env
+.env.*
 dist/
 dist-borradores/
 .astro/
