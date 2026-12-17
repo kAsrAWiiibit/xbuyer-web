@@ -88,6 +88,7 @@ sessionStorage) y `app.ts` (pantallas en DOM a mano; todo texto de usuario con t
   `xbuyer-cup-privacidad`). La app usa `/privacidad/` y `/soporte/`.
 
 - **27/11/2026 — Sede «Sant Gregorio».** El nombre de la sede de Valencia en `cup-ediciones.ts` (antes «Sant Gregori»).
+- **17/12/2026 — Administrador de la organización solo del portal (rama `madrid-org-admin`).** `src/lib/portal/logic.ts`: `AccountStatus` (con `org_admin`), `entryStep` (contraseña / caducada / seguir) y `passwordLead`; `app.ts` los usa y enseña «Cambiar contraseña» también al `org_admin` (a los administradores con perfil de Gestión no: el servidor no los reconoce como responsables). El servidor ya impone el bloqueo con la temporal; la web solo decide qué enseñar.
 - **27/11/2026 — App en las tiendas.** `cup.app.publicada: true` con los enlaces de las dos tiendas; botones de
   descarga en `/cup/` y `/cup/valencia/` en lugar de «En construcción».
 - **13/11/2026 — Sin precios.** `src/data/precios.ts` (`mostrarPrecios = false`) oculta el precio de los torneos 2027
