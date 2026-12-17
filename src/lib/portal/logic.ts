@@ -128,6 +128,29 @@ export function csvLine(cells: (string | number | boolean | null | undefined)[])
 /** Correo válido para un enlace mailto: (mismo patrón que el servidor: sin `?`, `&`, comas ni espacios) */
 export const validEmail = (v: string): boolean => /^[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(v) && v.length <= 120;
 
+/** Lo que responde `portal_account_status`. `org_admin`: administrador de la organización solo del portal (sin Gestión); el servidor
+ *  le bloquea todo con la contraseña temporal sin cambiar o caducada, esto solo decide qué enseña la web. */
+export interface AccountStatus {
+  manager: boolean;
+  org_admin?: boolean;
+  must_change: boolean;
+  expired: boolean;
+}
+
+/** Primer paso tras entrar: elegir contraseña, temporal caducada (se sale) o seguir al portal */
+export function entryStep(status: AccountStatus): 'password' | 'expired' | 'continue' {
+  if (!status.must_change) return 'continue';
+  return status.expired ? 'expired' : 'password';
+}
+
+/** Texto de «Elige tu contraseña» (primer acceso) o «Cambiar contraseña» */
+export function passwordLead(forced: boolean, orgAdmin: boolean): string {
+  if (!forced) return 'Elige una contraseña nueva.';
+  return orgAdmin
+    ? 'Es tu primer acceso a la administración del portal. Antes de seguir, elige una contraseña propia: la temporal deja de valer.'
+    : 'Es tu primer acceso. Antes de seguir, elige una contraseña propia: la temporal deja de valer.';
+}
+
 /** Mismas reglas que `portal_change_password`: 10-72 caracteres, con letras y números. Devuelve el problema o null */
 export function passwordIssue(pw: string): string | null {
   if (pw.length < 10 || pw.length > 72) return 'La contraseña necesita entre 10 y 72 caracteres.';

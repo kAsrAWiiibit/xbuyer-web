@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { accessMail, birthOutsideCategory, csvLine, mailtoLink, passwordIssue, validEmail, duplicateNumbers, friendly, reviewTeam, shortName, validDoc, validHex, type Category, type PlayerDraft } from './logic.ts';
+import { entryStep, passwordLead, accessMail, birthOutsideCategory, csvLine, mailtoLink, passwordIssue, validEmail, duplicateNumbers, friendly, reviewTeam, shortName, validDoc, validHex, type Category, type PlayerDraft } from './logic.ts';
 
 const inf: Category = { id: 'inf', name: 'Infantil', birthYears: [2012, 2013], min: 2, max: 4 };
 const player = (o: Partial<PlayerDraft> = {}): PlayerDraft => ({ first_name: 'Ana', last_name: 'Gómez', number: 1, goalkeeper: false, birth_date: '2012-05-01', doc_type: 'none', doc_number: '', ...o });
@@ -88,5 +88,27 @@ describe('acceso por correo', () => {
     assert.ok(passwordIssue('solo-letras-largas'));
     assert.ok(passwordIssue('1234567890123'));
     assert.equal(passwordIssue('Nueva-clave-2027'), null);
+  });
+});
+
+describe('primer acceso del administrador de la organización', () => {
+  it('con la temporal por cambiar, el formulario «Elige tu contraseña»', () => {
+    assert.equal(entryStep({ manager: false, org_admin: true, must_change: true, expired: false }), 'password');
+    assert.equal(entryStep({ manager: true, org_admin: false, must_change: true, expired: false }), 'password');
+  });
+  it('temporal caducada: se sale, no hay formulario', () => {
+    assert.equal(entryStep({ manager: false, org_admin: true, must_change: true, expired: true }), 'expired');
+  });
+  it('contraseña ya elegida: sigue al portal', () => {
+    assert.equal(entryStep({ manager: false, org_admin: true, must_change: false, expired: false }), 'continue');
+    assert.equal(entryStep({ manager: false, must_change: false, expired: false }), 'continue');
+  });
+  it('un servidor sin `org_admin` (anterior a la migración) no rompe nada', () => {
+    assert.equal(entryStep({ manager: true, must_change: true, expired: false }), 'password');
+  });
+  it('el texto del primer acceso distingue a la organización y el cambio voluntario no', () => {
+    assert.match(passwordLead(true, true), /administración del portal/);
+    assert.doesNotMatch(passwordLead(true, false), /administración/);
+    assert.equal(passwordLead(false, true), 'Elige una contraseña nueva.');
   });
 });

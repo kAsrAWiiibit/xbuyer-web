@@ -1,5 +1,7 @@
 # BACKLOG
 
+> **RESUME HERE** (17 de diciembre de 2026): **rama `madrid-org-admin` (sin fusionar ni desplegar; falta el OK de Adam).** `/myteaminfo/` reconoce `org_admin` en `portal_account_status` (administrador de la organización solo del portal): con la temporal sin cambiar enseña «Elige tu contraseña» (texto de administración), con la temporal caducada sale con aviso, y tras elegirla entra al panel y puede cambiarla desde la cabecera (`entryStep`, `passwordLead` en `src/lib/portal/logic.ts`, 5 tests nuevos; simulacro del proyecto de la app con 5 comprobaciones nuevas). Después de desplegar, Adam crea la cuenta de Borja (`scripts/portal-admin.ts` del proyecto de la app) para que los 7 días empiecen cuando ya pueda usarla. Lo anterior sigue vigente:
+>
 > **RESUME HERE** (14 de diciembre de 2026, noche): **MyTeamInfo, portal de equipos de Madrid, en la rama `madrid-portal` (sin
 > fusionar ni publicar).** Página `/myteaminfo/` (`src/pages/myteaminfo/index.astro`, `src/lib/portal/`): acceso por responsable,
 > equipos con formulario guiado y borrador (datos del equipo, logo, colores, jugadores con fecha de nacimiento y documento,

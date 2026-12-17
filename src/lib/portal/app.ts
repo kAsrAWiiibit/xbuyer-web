@@ -3,7 +3,7 @@
  * Responsable: sus equipos (formulario guiado con borrador). Organización: lista por estado, ficha, hoja de verificación, ajustes.
  */
 import { createApi, PortalError, type Api, type Config } from './api.ts';
-import { accessMail, birthOutsideCategory, csvLine, duplicateNumbers, mailtoLink, passwordIssue, reviewTeam, shortName, validDoc, validEmail, validHex, type Category, type DocType, type PlayerDraft } from './logic.ts';
+import { accessMail, birthOutsideCategory, csvLine, duplicateNumbers, entryStep, mailtoLink, passwordIssue, passwordLead, reviewTeam, shortName, validDoc, validEmail, validHex, type AccountStatus, type Category, type DocType, type PlayerDraft } from './logic.ts';
 
 type Child = Node | string | null | false | undefined;
 type Attrs = Record<string, string | number | boolean | ((e: Event) => void) | undefined>;
@@ -73,6 +73,8 @@ export function start(root: HTMLElement) {
   const api = createApi(cfg);
   let settings: Settings = { closed: false, surnames: true, categories: [] };
   let role: 'manager' | 'admin' | null = null;
+  /** Administrador de la organización solo del portal (puede cambiar su contraseña desde la cabecera; los administradores con perfil de Gestión, no) */
+  let orgAdmin = false;
   let me: { name: string; email: string; phone: string | null } | null = null;
 
   const show = (...nodes: Child[]) => {
@@ -199,7 +201,7 @@ export function start(root: HTMLElement) {
     const btn = h('button', { type: 'submit', class: 'mti-boton' }, 'Guardar contraseña');
     show(
       h('h1', {}, forced ? 'Elige tu contraseña' : 'Cambiar contraseña'),
-      h('p', { class: 'mti-lead' }, forced ? 'Es tu primer acceso. Antes de seguir, elige una contraseña propia: la temporal deja de valer.' : 'Elige una contraseña nueva.'),
+      h('p', { class: 'mti-lead' }, passwordLead(forced, orgAdmin)),
       error ? banner(error) : null,
       h(
         'form',
@@ -230,14 +232,14 @@ export function start(root: HTMLElement) {
 
   async function enter() {
     role = null;
-    const status = await api.rpc<{ manager: boolean; must_change: boolean; expired: boolean }>('portal_account_status', { p_tournament: cfg.torneo });
-    if (status.must_change) {
-      if (status.expired) {
-        await api.signOut();
-        throw new PortalError('Tu contraseña temporal ha caducado. Pide otra a la organización.');
-      }
-      return passwordView(true);
+    const status = await api.rpc<AccountStatus>('portal_account_status', { p_tournament: cfg.torneo });
+    orgAdmin = status.org_admin === true;
+    const step = entryStep(status);
+    if (step === 'expired') {
+      await api.signOut();
+      throw new PortalError('Tu contraseña temporal ha caducado. Pide otra a la organización.');
     }
+    if (step === 'password') return passwordView(true);
     try {
       const s = await api.rpc<{ manager: typeof me; settings: Settings; teams: TeamSummary[] }>('portal_my_state', { p_tournament: cfg.torneo });
       role = 'manager';
@@ -264,7 +266,7 @@ export function start(root: HTMLElement) {
       { class: 'mti-cabecera' },
       back ? h('button', { type: 'button', class: 'mti-enlace', onclick: back }, '← Volver') : null,
       h('h1', {}, title),
-      role === 'manager' ? h('button', { type: 'button', class: 'mti-enlace', onclick: () => passwordView(false) }, 'Cambiar contraseña') : null,
+      role === 'manager' || orgAdmin ? h('button', { type: 'button', class: 'mti-enlace', onclick: () => passwordView(false) }, 'Cambiar contraseña') : null,
       h('button', { type: 'button', class: 'mti-enlace', onclick: async () => { await api.signOut(); loginView(); } }, 'Salir'),
     );
 
