@@ -10,6 +10,7 @@ export interface Config {
   key: string;
   domain: string;
   torneo: string;
+  ciudad: 'Madrid' | 'Barcelona';
 }
 
 interface Session {

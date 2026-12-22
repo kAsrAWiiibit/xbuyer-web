@@ -71,6 +71,11 @@ describe('acceso por correo', () => {
     assert.equal(m.to, 'marta@club.test');
     for (const t of ['https://web.test/myteaminfo/', 'Usuario: marta@club.test', 'Contraseña temporal: abcd-efgh-jkmn-pqrs', 'contraseña nueva', 'caduca el', 'Tu plantilla ya está cargada']) assert.ok(m.body.includes(t), t);
   });
+  it('el de Barcelona nombra su torneo y no habla de plantillas ya cargadas', () => {
+    const m = accessMail({ ...input, city: 'Barcelona' });
+    assert.ok(m.subject.endsWith('Xbuyer Cup Barcelona'));
+    assert.ok(m.body.includes('Xbuyer Cup Barcelona') && !m.body.includes('Madrid') && !m.body.includes('ya está cargada'));
+  });
   it('el enlace mailto codifica asunto y texto', () => {
     const link = mailtoLink(accessMail(input));
     assert.ok(link?.startsWith('mailto:marta@club.test?subject='));

@@ -164,16 +164,18 @@ export interface AccessMailInput {
   password: string;
   url: string;
   expiresAt: string;
+  /** Sin valor, Madrid (con las plantillas ya cargadas por la organización) */
+  city?: 'Madrid' | 'Barcelona';
 }
 
 /** Correo de acceso (la organización lo envía desde su programa de correo: mailto:, sin SMTP). Misma plantilla que docs/madrid/texto-equipos.md */
-export function accessMail({ name, email, password, url, expiresAt }: AccessMailInput): { to: string; subject: string; body: string } {
+export function accessMail({ name, email, password, url, expiresAt, city = 'Madrid' }: AccessMailInput): { to: string; subject: string; body: string } {
   const date = new Date(expiresAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
   const body = [
     `Hola, ${name}:`,
     '',
-    'La organización de la Xbuyer Cup Madrid ha aprobado tu solicitud. Ya puedes entrar en MyTeamInfo.',
-    'Tu plantilla ya está cargada: entra para revisarla, marcar porteros, poner colores, logo y cuerpo técnico. Si aún no ves tu equipo, puedes darlo de alta tú.',
+    `La organización de la Xbuyer Cup ${city} ha aprobado tu solicitud. Ya puedes entrar en MyTeamInfo.`,
+    ...(city === 'Madrid' ? ['Tu plantilla ya está cargada: entra para revisarla, marcar porteros, poner colores, logo y cuerpo técnico. Si aún no ves tu equipo, puedes darlo de alta tú.'] : []),
     '',
     `Enlace: ${url}`,
     `Usuario: ${email}`,
@@ -187,7 +189,7 @@ export function accessMail({ name, email, password, url, expiresAt }: AccessMail
     'Un saludo,',
     'Organización de la Xbuyer Cup',
   ].join('\n');
-  return { to: email, subject: 'Tu acceso a MyTeamInfo · Xbuyer Cup Madrid', body };
+  return { to: email, subject: `Tu acceso a MyTeamInfo · Xbuyer Cup ${city}`, body };
 }
 
 /** Enlace mailto: con destinatario, asunto y texto ya escritos. Devuelve null si el correo no es seguro para un enlace */
