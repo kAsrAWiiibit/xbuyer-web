@@ -65,7 +65,7 @@ const ROLE_TEXT: Record<string, string> = { mister: 'Mister', assistant: 'Ayudan
 const DOC_TEXT: Record<DocType, string> = { none: 'Sin documento', dni: 'DNI', nie: 'NIE', passport: 'Pasaporte' };
 
 export function start(root: HTMLElement) {
-  const cfg: Config = { url: root.dataset.url ?? '', key: root.dataset.key ?? '', domain: root.dataset.domain ?? '', torneo: root.dataset.torneo ?? '' };
+  const cfg: Config = { url: root.dataset.url ?? '', key: root.dataset.key ?? '', domain: root.dataset.domain ?? '', torneo: root.dataset.torneo ?? '', ciudad: root.dataset.ciudad === 'Barcelona' ? 'Barcelona' : 'Madrid' };
   if (!cfg.url || !cfg.key) {
     root.replaceChildren(h('p', { class: 'mti-aviso' }, 'El portal todavía no está configurado.'));
     return;
@@ -118,7 +118,7 @@ export function start(root: HTMLElement) {
     const btn = h('button', { type: 'submit', class: 'mti-boton' }, 'Entrar');
     show(
       h('h1', {}, 'MyTeamInfo'),
-      h('p', { class: 'mti-lead' }, 'Da de alta tu equipo en la Xbuyer Cup. Entra con el usuario y la contraseña que te ha enviado la organización.'),
+      h('p', { class: 'mti-lead' }, `Da de alta tu equipo en la Xbuyer Cup ${cfg.ciudad}. Entra con el usuario y la contraseña que te ha enviado la organización.`),
       error ? banner(error) : null,
       h(
         'form',
@@ -639,7 +639,7 @@ export function start(root: HTMLElement) {
     const STATE: Record<string, string> = { pending: 'Pendiente', approved: 'Aprobada', rejected: 'Rechazada' };
     const code = h('input', { type: 'text', autocomplete: 'off', maxlength: 40, placeholder: r.open ? 'Escribe uno nuevo para cambiarlo' : 'Escribe el código para abrir las solicitudes' });
     const accessCard = (c: NonNullable<typeof card>) => {
-      const link = mailtoLink(accessMail({ name: c.name, email: c.email, password: c.temp_password, url, expiresAt: c.expires_at }));
+      const link = mailtoLink(accessMail({ name: c.name, email: c.email, password: c.temp_password, url, expiresAt: c.expires_at, city: cfg.ciudad }));
       return h('div', { class: 'mti-aviso mti-aviso--ok', role: 'status' },
         h('strong', {}, `Cuenta de ${c.name}`),
         h('p', {}, `Usuario: ${c.email}`),
